@@ -2,6 +2,8 @@
 
 Suppose your gaming PC waits for six hours and runs a game for two. Your meter sees all eight. Your payout covers two. How much paid playtime would cover the electricity?
 
+If the PC is already yours and you could sell it today, use the [sell-or-host worksheet](docs/sell-or-host.md) to work out how many paid hours would make waiting worthwhile.
+
 This small offline calculator is part of our work on Ministry of Gaming. It runs with Python 3.9+ and uses no network connection or third-party libraries. All numbers below are invented examples in USD. Replace them with your own meter readings and payout.
 
 ```sh
