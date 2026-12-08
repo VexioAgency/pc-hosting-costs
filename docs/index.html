@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaming PC Hosting Electricity Calculator</title>
+<style>
+  :root { color-scheme: light; font: 100%/1.5 system-ui, sans-serif; color: #172519; background: #f5f7f2; }
+  body { max-width: 46rem; margin: auto; padding: 2rem 1rem; }
+  h1 { line-height: 1.15; font-size: clamp(2rem, 5vw, 3rem); }
+  a { color: #175637; }
+  form, section { background: white; border: 1px solid #d5ded2; border-radius: .75rem; padding: 1.2rem; margin: 1.5rem 0; }
+  .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
+  label { display: grid; align-content: start; gap: .35rem; }
+  input, button { font: inherit; border-radius: .3rem; padding: .5rem; }
+  input { border: 1px solid #738273; min-width: 0; }
+  button { margin-top: 1rem; background: #175637; color: white; border: 0; cursor: pointer; }
+  dl { display: grid; gap: .5rem 1rem; grid-template-columns: 2fr 1fr; }
+  dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .hint { color: #425747; }
+</style>
+<main>
+<h1>Gaming PC Hosting Electricity Calculator</h1>
+<p>Find out how much paid playtime it takes to cover the extra electricity from offering a spare gaming PC. Enter wall-meter readings and the payout you keep per hour after platform fees. The defaults are an example in USD.</p>
+<form id="inputs">
+  <div class="inputs">
+    <label>Available hours <input name="available" type="number" step="any" min="0.00001" max="1000000000" required value="8"></label>
+    <label>Paid hours <input name="played" type="number" step="any" min="0" max="1000000000" required value="2"></label>
+    <label>Waiting power (W) <input name="waiting" type="number" step="any" min="0" max="1000000000" required value="55"></label>
+    <label>Playing power (W) <input name="playing" type="number" step="any" min="0" max="1000000000" required value="300"></label>
+    <label>Power without hosting (W) <input name="baseline" type="number" step="any" min="0" max="1000000000" required value="2"></label>
+    <label>Electricity (USD/kWh) <input name="price" type="number" step="any" min="0" max="1000000000" required value="0.25"></label>
+    <label>Payout (USD/paid hour) <input name="payout" type="number" step="any" min="0" max="1000000000" required value="0.50"></label>
+  </div>
+  <button type="submit">Calculate</button>
+</form>
+<section aria-live="polite">
+  <h2>Results</h2>
+  <dl>
+    <dt>Total wall energy</dt><dd id="energy">0.93000 kWh</dd>
+    <dt>Extra energy versus baseline</dt><dd id="extra">0.91400 kWh</dd>
+    <dt>Extra electricity cost</dt><dd id="cost">$0.22850</dd>
+    <dt>Payout after extra electricity</dt><dd id="balance">$0.77150</dd>
+    <dt>Payout after electricity per available hour</dt><dd id="hourly">$0.09644</dd>
+    <dt>Paid hours needed to cover electricity</dt><dd id="break-even">0.24160 h</dd>
+  </dl>
+</section>
+<p class="hint">The baseline is what the same PC would have used during those hours without hosting. Set it to zero to count the full power bill. A negative extra cost means the hosting scenario uses less electricity than your baseline. The result excludes hardware, taxes and other operating costs.</p>
+<p>Built as part of our work on Ministry of Gaming. Use the <a href="https://www.ministryofgaming.com/blog/gaming-pc-electricity">wall-meter walkthrough</a> to measure your own setup or see the <a href="https://github.com/VexioAgency/pc-hosting-costs">Python version and source</a>.</p>
+</main>
+<script>
+  const form = document.getElementById("inputs");
+  const field = name => form.elements.namedItem(name);
+  const number = name => field(name).valueAsNumber;
+  const output = (id, value) => { document.getElementById(id).textContent = value; };
+  const decimal = value => value.toFixed(5);
+  const money = value => value < 0 ? "-$" + decimal(-value) : "$" + decimal(value);
+
+  field("available").addEventListener("input", () => { field("played").setCustomValidity(""); });
+  field("played").addEventListener("input", () => { field("played").setCustomValidity(""); });
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const available = number("available");
+    const played = number("played");
+    if (played > available) {
+      field("played").setCustomValidity("Paid hours must be within your available hours.");
+      field("played").reportValidity();
+      return;
+    }
+    const waiting = number("waiting");
+    const playing = number("playing");
+    const baseline = number("baseline");
+    const price = number("price");
+    const payout = number("payout");
+    const energy = ((available - played) * waiting + played * playing) / 1000;
+    const extra = energy - available * baseline / 1000;
+    const cost = extra * price;
+    const balance = payout * played - cost;
+    const fixed = available * (waiting - baseline) * price / 1000;
+    const contribution = payout - (playing - waiting) * price / 1000;
+    const maximumContribution = contribution * available;
+    const rounding = 16 * Number.EPSILON * Math.max(fixed, Math.abs(maximumContribution), payout * available);
+
+    output("energy", decimal(energy) + " kWh");
+    output("extra", decimal(extra) + " kWh");
+    output("cost", money(cost));
+    output("balance", money(balance));
+    output("hourly", money(balance / available));
+
+    if (fixed <= 0) {
+      output("break-even", contribution < 0 ? "0 h; balance falls with play" : "0 h");
+    } else if (contribution <= 0 || maximumContribution < fixed - rounding) {
+      output("break-even", "Not reached in this window");
+    } else {
+      output("break-even", decimal(Math.min(available, fixed / contribution)) + " h");
+    }
+  });
+</script>
+</html>
