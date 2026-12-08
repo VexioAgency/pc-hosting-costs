@@ -33,3 +33,11 @@ Try raising the payout to $0.75 and cutting paid time to one hour. The result fa
 Waiting cost equals available hours × (waiting watts − baseline watts) × price per kWh / 1000. Each paid hour replaces an hour of waiting. Its contribution is the payout minus (playing watts − waiting watts) × price per kWh / 1000. Divide waiting cost by that contribution to get the minimum paid hours, provided the contribution is positive.
 
 Use one run per tariff window and add the monetary results. A threshold for a cheap overnight window cannot be applied to a whole day at peak rates. The model leaves out wear, tax, support time and fixed costs. It assumes constant average power in each state and makes no forecast of demand.
+
+## Can a spare SSD pay for itself?
+
+The $0.7715 left after additional electricity in the first example would take 63 identical evenings to recover a $48 drive. Divide the drive cost by the amount left from a typical evening and round up. If the rig earns nothing after power, the purchase has no payback in that scenario.
+
+Keep the cost of the drive separate from the electricity estimate. A drive you already own and could sell still has an opportunity cost. If the payout accrues as credits, check when you can actually withdraw them before treating the estimate as cash in hand.
+
+See the [RTX 3060 SSD payback example](https://www.ministryofgaming.com/blog/rtx-3060-hosting-ssd-cost) for a monthly comparison between reusing a drive and buying one.
