@@ -4,6 +4,8 @@ Suppose your gaming PC waits for six hours and runs a game for two. Your meter s
 
 If the PC is already yours and you could sell it today, use the [sell-or-host worksheet](docs/sell-or-host.md) to work out how many paid hours would make waiting worthwhile.
 
+The [browser calculator](https://vexioagency.github.io/pc-hosting-costs/) can save the current inputs and results as a CSV. Calculate each scenario before downloading it. The download stays on your device.
+
 This small offline calculator is part of our work on Ministry of Gaming. It runs with Python 3.9+ and uses no network connection or third-party libraries. All numbers below are invented examples in USD. Replace them with your own meter readings and payout.
 
 ```sh

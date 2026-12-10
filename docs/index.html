@@ -14,6 +14,7 @@
   input, button { font: inherit; border-radius: .3rem; padding: .5rem; }
   input { border: 1px solid #738273; min-width: 0; }
   button { margin-top: 1rem; background: #175637; color: white; border: 0; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
   dl { display: grid; gap: .5rem 1rem; grid-template-columns: 2fr 1fr; }
   dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
   .hint { color: #425747; }
@@ -33,9 +34,9 @@
   </div>
   <button type="submit">Calculate</button>
 </form>
-<section aria-live="polite">
+<section>
   <h2>Results</h2>
-  <dl>
+  <dl aria-live="polite">
     <dt>Total wall energy</dt><dd id="energy">0.93000 kWh</dd>
     <dt>Extra energy versus baseline</dt><dd id="extra">0.91400 kWh</dd>
     <dt>Extra electricity cost</dt><dd id="cost">$0.22850</dd>
@@ -43,12 +44,15 @@
     <dt>Payout after electricity per available hour</dt><dd id="hourly">$0.09644</dd>
     <dt>Paid hours needed to cover electricity</dt><dd id="break-even">0.24160 h</dd>
   </dl>
+  <button type="button" id="download" disabled>Download results as CSV</button>
 </section>
 <p class="hint">The baseline is what the same PC would have used during those hours without hosting. Set it to zero to count the full power bill. A negative extra cost means the hosting scenario uses less electricity than your baseline. The result excludes hardware, taxes and other operating costs.</p>
 <p>Built as part of our work on Ministry of Gaming. Use the <a href="https://www.ministryofgaming.com/blog/gaming-pc-electricity">wall-meter walkthrough</a> to measure your own setup or see the <a href="https://github.com/VexioAgency/pc-hosting-costs">Python version and source</a>.</p>
 </main>
 <script>
   const form = document.getElementById("inputs");
+  const download = document.getElementById("download");
+  let exportRows = null;
   const field = name => form.elements.namedItem(name);
   const number = name => field(name).valueAsNumber;
   const output = (id, value) => { document.getElementById(id).textContent = value; };
@@ -57,6 +61,22 @@
 
   field("available").addEventListener("input", () => { field("played").setCustomValidity(""); });
   field("played").addEventListener("input", () => { field("played").setCustomValidity(""); });
+
+  form.addEventListener("input", () => {
+    exportRows = null;
+    download.disabled = true;
+  });
+
+  download.addEventListener("click", () => {
+    if (!exportRows) return;
+    const csv = exportRows.map(row => row.join(",")).join("\r\n") + "\r\n";
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "gaming-pc-hosting-costs.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
 
   form.addEventListener("submit", event => {
     event.preventDefault();
@@ -87,13 +107,39 @@
     output("balance", money(balance));
     output("hourly", money(balance / available));
 
+    let breakEvenHours = null;
+    let breakEvenStatus = "Not reached in this window";
+    let breakEvenDisplay = breakEvenStatus;
     if (fixed <= 0) {
-      output("break-even", contribution < 0 ? "0 h; balance falls with play" : "0 h");
-    } else if (contribution <= 0 || maximumContribution < fixed - rounding) {
-      output("break-even", "Not reached in this window");
-    } else {
-      output("break-even", decimal(Math.min(available, fixed / contribution)) + " h");
+      breakEvenHours = 0;
+      breakEvenStatus = contribution < 0 ? "Balance falls with play" : "Covered from zero paid hours";
+      breakEvenDisplay = contribution < 0 ? "0 h; balance falls with play" : "0 h";
+    } else if (contribution > 0 && maximumContribution >= fixed - rounding) {
+      breakEvenHours = Math.min(available, fixed / contribution);
+      breakEvenStatus = "Reachable in this window";
+      breakEvenDisplay = decimal(breakEvenHours) + " h";
     }
+    output("break-even", breakEvenDisplay);
+
+    exportRows = [
+      ["metric", "value", "unit"],
+      ["Available hours", available, "h"],
+      ["Paid hours", played, "h"],
+      ["Waiting power", waiting, "W"],
+      ["Playing power", playing, "W"],
+      ["Power without hosting", baseline, "W"],
+      ["Electricity rate", price, "USD/kWh"],
+      ["Payout after platform fees", payout, "USD/paid hour"],
+      ["Total wall energy", decimal(energy), "kWh"],
+      ["Extra energy versus baseline", decimal(extra), "kWh"],
+      ["Extra electricity cost", decimal(cost), "USD"],
+      ["Payout after extra electricity", decimal(balance), "USD"],
+      ["Payout after electricity per available hour", decimal(balance / available), "USD/available hour"],
+      ["Paid hours needed to cover electricity", breakEvenHours === null ? "" : decimal(breakEvenHours), "h"],
+      ["Break-even status", breakEvenStatus, ""],
+    ];
+    download.disabled = false;
   });
+  form.requestSubmit();
 </script>
 </html>
