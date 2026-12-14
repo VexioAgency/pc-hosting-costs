@@ -2,7 +2,7 @@
 
 Suppose your gaming PC waits for six hours and runs a game for two. Your meter sees all eight. Your payout covers two. How much paid playtime would cover the electricity?
 
-If the PC is already yours and you could sell it today, use the [sell-or-host worksheet](docs/sell-or-host.md) to work out how many paid hours would make waiting worthwhile.
+If the PC is already yours and you could sell it today, use the [sell-or-host worksheet](docs/sell-or-host.md) to work out how many paid hours would make waiting worthwhile. Try the [sell-or-rent calculator](https://vexioagency.github.io/pc-hosting-costs/sell-or-rent/) to compare your own figures.
 
 The [browser calculator](https://vexioagency.github.io/pc-hosting-costs/) can save the current inputs and results as a CSV. Calculate each scenario before downloading it. The download stays on your device.
 

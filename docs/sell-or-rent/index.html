@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sell or Rent Out Your Gaming PC? Break-Even Calculator</title>
+<meta name="description" content="Compare selling a spare gaming PC now with hosting it for paid playtime and selling it later. See the paid hours you need to close the gap.">
+<style>
+  :root { color-scheme: light; font: 100%/1.5 system-ui, sans-serif; color: #172519; background: #f5f7f2; }
+  body { max-width: 46rem; margin: auto; padding: 2rem 1rem; }
+  h1 { line-height: 1.15; font-size: clamp(2rem, 5vw, 3rem); }
+  a { color: #175637; }
+  form, section { background: white; border: 1px solid #d5ded2; border-radius: .75rem; padding: 1.2rem; margin: 1.5rem 0; }
+  .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
+  label { display: grid; align-content: start; gap: .35rem; }
+  input, button { font: inherit; border-radius: .3rem; padding: .5rem; }
+  input { border: 1px solid #738273; min-width: 0; }
+  button { margin-top: 1rem; background: #175637; color: white; border: 0; cursor: pointer; }
+  dl { display: grid; gap: .5rem 1rem; grid-template-columns: 2fr 1fr; }
+  dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .hint { color: #425747; }
+</style>
+<main>
+<h1>Sell or rent out your gaming PC?</h1>
+<p>Pick a trial period before you offer a spare PC for rent. Enter what you could sell it for today and what you expect to get at the end of the trial. Then see how many paid gaming hours would make waiting worthwhile.</p>
+<form id="inputs">
+  <div class="inputs">
+    <label>Sale proceeds today (USD) <input name="today" type="number" step="any" min="0" max="1000000" required value="550"></label>
+    <label>Sale proceeds after the trial (USD) <input name="later" type="number" step="any" min="0" max="1000000" required value="500"></label>
+    <label>Fixed trial costs (USD) <input name="fixed" type="number" step="any" min="0" max="1000000" required value="25"></label>
+    <label>Hours available in the trial <input name="available" type="number" step="any" min="0" max="1000000" required value="240"></label>
+    <label>Expected paid hours <input name="paid" type="number" step="any" min="0" max="1000000" required value="75"></label>
+    <label>Payout kept per paid hour (USD) <input name="payout" type="number" step="any" min="0" max="1000000" required value="0.55"></label>
+    <label>Extra power cost per paid hour (USD) <input name="power" type="number" step="any" min="0" max="1000000" required value="0.05"></label>
+  </div>
+  <button id="calculate" type="submit" disabled>Calculate</button>
+  <noscript><p>Enable JavaScript to calculate in this browser.</p></noscript>
+</form>
+<section aria-labelledby="results-title">
+  <h2 id="results-title">Results</h2>
+  <dl aria-live="polite">
+    <dt>Hosting trial earnings after costs</dt><dd id="hosting">$12.50</dd>
+    <dt>Keep, host, then sell</dt><dd id="total">$512.50</dd>
+    <dt>Difference from selling today</dt><dd id="difference">-$37.50</dd>
+    <dt>Paid hours to match selling today (approx.)</dt><dd id="threshold">150 h (62.5% of available hours)</dd>
+  </dl>
+  <p id="result-note" class="hint" role="status">At 75 paid hours, selling today comes out ahead by $37.50.</p>
+</section>
+<p>Use recent comparable sales after fees and shipping. In fixed costs, count setup and what the PC would cost to leave waiting across the whole trial. Under extra power, enter only the difference between an hour of play and an hour of waiting. Enter the payout you keep after platform fees.</p>
+<p>The default inputs illustrate the calculation. The break-even time is rounded for display and actual bookings and resale prices can vary. Add any repairs, wear or other costs that matter to your decision. The calculation does not value your time, tax or getting the money sooner.</p>
+<p>We built this as part of our work on Ministry of Gaming. See the <a href="https://www.ministryofgaming.com/blog/put-an-idle-pc-to-work">four-evening worksheet for an idle gaming PC</a> or use the <a href="../">hosting electricity calculator</a> to estimate the power inputs.</p>
+</main>
+<script>
+  const form = document.getElementById("inputs");
+  const calculate = document.getElementById("calculate");
+  const availableField = form.elements.namedItem("available");
+  const paidField = form.elements.namedItem("paid");
+  const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  const decimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+  const number = name => form.elements.namedItem(name).valueAsNumber;
+  const output = (id, value) => { document.getElementById(id).textContent = value; };
+  const clearHoursError = () => paidField.setCustomValidity("");
+
+  availableField.addEventListener("input", clearHoursError);
+  paidField.addEventListener("input", clearHoursError);
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const available = number("available");
+    const paid = number("paid");
+    if (paid > available) {
+      paidField.setCustomValidity("Paid hours must be within the trial's available hours.");
+      paidField.reportValidity();
+      return;
+    }
+
+    const today = number("today");
+    const later = number("later");
+    const fixed = number("fixed");
+    const margin = number("payout") - number("power");
+    const gap = today - later + fixed;
+    const hosting = paid * margin - fixed;
+    const difference = Math.round((paid * margin - gap) * 100) / 100 || 0;
+    const maximum = available * margin;
+    const tolerance = 16 * Number.EPSILON * Math.max(gap, Math.abs(maximum));
+    let threshold = "Outside the trial";
+    if (gap <= 0) {
+      threshold = "0 h";
+    } else if (margin <= 0) {
+      threshold = "Unreachable at this payout and power cost";
+    } else if (maximum >= gap - tolerance) {
+      const hours = Math.min(available, gap / margin);
+      threshold = decimal.format(hours) + " h (" + decimal.format(hours / available * 100) + "% of available hours)";
+    }
+
+    output("hosting", money.format(hosting));
+    output("total", money.format(later + hosting));
+    output("difference", money.format(difference));
+    output("threshold", threshold);
+
+    let note = "Both choices come out the same at the entered hours, to the nearest cent.";
+    if (difference < 0) {
+      note = "At " + decimal.format(paid) + " paid hours, selling today comes out ahead by " + money.format(-difference) + ".";
+    } else if (difference > 0) {
+      note = "At " + decimal.format(paid) + " paid hours, hosting and selling later comes out ahead by " + money.format(difference) + ".";
+    }
+    if (margin < 0) {
+      note += " Each extra paid hour reduces the trial's result at this payout and power cost.";
+    }
+    output("result-note", note);
+  });
+  calculate.disabled = false;
+</script>
