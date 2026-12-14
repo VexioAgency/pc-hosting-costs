@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU Mining Electricity Break-Even Calculator</title>
+<meta name="description" content="Use two whole-PC wall-meter readings and actual mining payouts to calculate incremental power costs and your break-even electricity rate.">
+<style>
+  :root { color-scheme: light; font: 100%/1.5 system-ui, sans-serif; color: #172519; background: #f5f7f2; }
+  body { max-width: 46rem; margin: auto; padding: 2rem 1rem; }
+  h1 { line-height: 1.15; font-size: clamp(2rem, 5vw, 3rem); }
+  a { color: #175637; }
+  form, section { background: white; border: 1px solid #d5ded2; border-radius: .75rem; padding: 1.2rem; margin: 1.5rem 0; }
+  .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
+  label { display: grid; align-content: start; gap: .35rem; }
+  input, button { font: inherit; border-radius: .3rem; padding: .5rem; }
+  input { border: 1px solid #738273; min-width: 0; }
+  button { margin-top: 1rem; background: #175637; color: white; border: 0; cursor: pointer; }
+  dl { display: grid; gap: .5rem 1rem; grid-template-columns: 2fr 1fr; }
+  dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .hint { color: #425747; }
+</style>
+<main>
+<h1>GPU Mining Electricity Break-Even Calculator</h1>
+<p>Find out whether your mining payout covers the extra electricity. Compare two equal-length wall-meter readings on the same PC. Keep its other work comparable. If the PC would otherwise be off, enter zero for the baseline.</p>
+<form id="inputs">
+  <div class="inputs">
+    <label>Wall energy with mining (kWh) <input name="mining" type="number" step="any" min="0" max="1000000" required value="4.80"></label>
+    <label>Wall energy without mining (kWh) <input name="baseline" type="number" step="any" min="0" max="1000000" required value="0.84"></label>
+    <label>Mining payout for that period (USD) <input name="payout" type="number" step="any" min="0" max="1000000" required value="0.96"></label>
+    <label>Electricity rate (USD/kWh) <input name="price" type="number" step="any" min="0" max="1000000" required value="0.22"></label>
+  </div>
+  <button type="submit">Calculate</button>
+</form>
+<section aria-labelledby="results-title">
+  <h2 id="results-title">Results</h2>
+  <dl aria-live="polite">
+    <dt>Extra wall energy</dt><dd id="energy">3.9600 kWh</dd>
+    <dt>Extra electricity cost</dt><dd id="cost">$0.8712</dd>
+    <dt>Payout after extra electricity</dt><dd id="net">$0.0888</dd>
+    <dt>Break-even electricity rate</dt><dd id="rate">$0.2424/kWh</dd>
+  </dl>
+  <p id="measurement-note" class="hint" role="status" hidden></p>
+</section>
+<p class="hint">The defaults are a worked example. Use a payout after pool and network fees, or deduct those separately. Results exclude equipment, wear and taxes. If the mining reading is lower than the baseline, repeat both measurements before judging the payout.</p>
+<p>Built as part of our work on Ministry of Gaming. See the <a href="https://www.ministryofgaming.com/blog/gpu-mining-profitability-calculator">worked mining examples</a> or use the <a href="../">separate calculator for renting out a gaming PC</a>.</p>
+</main>
+<script>
+  const form = document.getElementById("inputs");
+  const measurementNote = document.getElementById("measurement-note");
+  const number = name => form.elements.namedItem(name).valueAsNumber;
+  const output = (id, value) => { document.getElementById(id).textContent = value; };
+  const decimal = value => value.toFixed(4);
+  const money = value => value < 0 ? "-$" + decimal(-value) : "$" + decimal(value);
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const extra = number("mining") - number("baseline");
+    const payout = number("payout");
+    output("energy", decimal(extra) + " kWh");
+    measurementNote.hidden = extra >= 0;
+    if (extra < 0) {
+      measurementNote.textContent = "The mining reading was lower. Repeat both measurements over the same period with the same other work before estimating costs.";
+      output("cost", "—");
+      output("net", "—");
+      output("rate", "—");
+      return;
+    }
+    measurementNote.textContent = "";
+    const cost = extra * number("price");
+    output("cost", money(cost));
+    output("net", money(payout - cost));
+    if (extra === 0) {
+      output("rate", payout === 0 ? "Break-even at any rate" : "No additional electricity cost");
+      return;
+    }
+    const rate = payout / extra;
+    output("rate", Number.isFinite(rate) ? money(rate) + "/kWh" : "Outside display range");
+  });
+</script>
